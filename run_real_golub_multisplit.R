@@ -2,10 +2,11 @@
 # Script: run_real_golub_multisplit.R
 # Title: Multi-Split Sensitivity Analysis on High-Dimensional Golub Leukemia Data
 # ==============================================================================
-if (!requireNamespace("BiocManager", quietly = TRUE))
+if (!requireNamespace("multtest", quietly = TRUE)) {
+  if (!requireNamespace("BiocManager", quietly = TRUE))
     install.packages("BiocManager")
-
-BiocManager::install("multtest", update = FALSE, ask = FALSE)
+  BiocManager::install("multtest", update = FALSE, ask = FALSE)
+}
 suppressPackageStartupMessages({
   library(multtest)
   library(tidyverse)
@@ -68,12 +69,12 @@ for (b in 1:B_SPLITS) {
 
 df_splits <- bind_rows(split_results)
 
-# 5. تجمیع کوشی پی‌وال‌ها (Cauchy Combination)
+# 5. تجمیع کوشی (مطابق فرمول مقاله) و تجمیع میانه (معتبر در نمونه محدود)
 p_vec <- df_splits$p_val
-p_clipped <- pmin(pmax(p_vec, 1e-5), 1 - 1e-5)
+p_clipped <- pmin(p_vec, 1 - 1 / (R_PERM + 1))
 cauchy_stat <- mean(tan((0.5 - p_clipped) * pi))
-p_multi <- as.numeric(0.5 - (atan(cauchy_stat) / pi))
-p_multi <- max(0, min(1, p_multi))
+p_multi <- min(1, max(0, as.numeric(0.5 - atan(cauchy_stat) / pi)))
+p_median <- min(1, 2 * median(p_vec))
 
 # 6. گزارش تحلیلی برای درج در مقاله
 cat("\n======================================================\n")
@@ -89,4 +90,5 @@ cat(sprintf("Median P-value: %.4f\n", median(df_splits$p_val)))
 cat(sprintf("75th Percentile:%.4f\n", quantile(df_splits$p_val, 0.75)))
 cat(sprintf("Max P-value:    %.4f\n", max(df_splits$p_val)))
 cat(sprintf("\n>>> Aggregated Cauchy P-value (p_multi): %.4f <<<\n", p_multi))
+cat(sprintf(">>> Exact Median P-value (2*median):     %.4f <<<\n", p_median))
 cat("======================================================\n")
