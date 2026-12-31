@@ -48,3 +48,28 @@ Requires R ($\ge 4.2.0$).
 ```r
 install.packages(c("dplyr", "tidyr", "readr", "ggplot2", "scales",
                    "energy", "mvtnorm", "furrr", "future", "parallel"))
+```
+(`MASS`, `survival`, and `datasets` ship with standard R installations.)
+
+**Bioconductor package (only needed for `run_real_golub_multisplit.R`):**
+```r
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("multtest")
+```
+
+---
+
+## Usage & Reproducibility
+
+Set `TEST_MODE <- FALSE` in the simulation scripts to reproduce the full publication runs (switch to `TRUE` for a quick smoke test). Each script can be run independently:
+
+```r
+source("run_definitive_honest_energy_simulations.R")
+source("run_figure1_split_ratio.R")
+source("run_real_golub_multisplit.R")
+source("run_multisplit_case_study.R")
+source("run_real_benchmarks_multisplit.R")
+```
+
+All scripts use `RNGkind("L'Ecuyer-CMRG")`, `set.seed(110)`, and `furrr_options(seed = TRUE)` for deterministic parallel execution. Note that in `run_definitive_honest_energy_simulations.R`, the internal check `verify_disco_equivalence()` invokes `set.seed(1)` prior to calling `run_suite()`, so keeping the script unmodified reproduces the published CSV files identically.
